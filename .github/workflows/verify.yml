@@ -1,0 +1,32 @@
+name: Verify Restate media reconciliation
+on: [push]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - run: npm ci --no-audit --no-fund
+      - name: Exercise native Restate via isolated loopback
+        run: |
+          sudo unshare --net bash -c 'ip link set lo up; exec runuser -u "$1" -- env "PATH=$2" bash -c "$3"'             bash "$USER" "$PATH" '
+              set -eu
+              fixture_dir="$(mktemp -d)"
+              node_modules/.bin/restate-server --base-dir "$fixture_dir/state" > "$fixture_dir/runtime.log" 2>&1 &
+              runtime_pid="$!"
+              node workflow.mjs > "$fixture_dir/workflow.log" 2>&1 &
+              endpoint_pid="$!"
+              trap "kill $runtime_pid $endpoint_pid 2>/dev/null || true" EXIT
+              if ! node verify.mjs; then
+                tail -n 45 "$fixture_dir/runtime.log" "$fixture_dir/workflow.log"
+                exit 1
+              fi
+            '

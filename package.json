@@ -1,0 +1,8 @@
+{
+  "name": "giky-restate-media-reconciliation",
+  "private": true,
+  "type": "module",
+  "scripts": {"start": "node workflow.mjs", "test": "node verify.mjs"},
+  "dependencies": {"@restatedev/restate-sdk": "1.19.0"},
+  "devDependencies": {"@restatedev/restate-server": "1.8.1"}
+}
